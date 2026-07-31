@@ -1,0 +1,631 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>三国·暗流 — 真人试玩（hotseat）</title>
+<style>
+  :root{
+    --paper:#f1e7d3; --paper-2:#e9dcc1; --paper-3:#e0d0b0;
+    --ink:#211c14; --ink-soft:#4a4031; --muted:#7a6a4e;
+    --seal:#b5231f; --seal-deep:#8c1714; --gold:#a9822c; --jade:#2f7d4f;
+    --line:rgba(33,28,20,.14); --line-2:rgba(33,28,20,.22);
+    --font-display:"Songti SC","STSong","Source Han Serif SC","SimSun",serif;
+    --font-ui:"PingFang SC","Hiragino Sans GB","Microsoft YaHei",system-ui,sans-serif;
+    --r:14px; --shadow:0 1px 0 rgba(255,255,255,.5) inset, 0 8px 22px rgba(60,40,15,.10);
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0}
+  body{
+    font-family:var(--font-ui); color:var(--ink); -webkit-text-size-adjust:100%;
+    background:
+      radial-gradient(130% 120% at 50% -15%, #f7f0e1 0%, #ece0c8 52%, #e1d2b2 100%);
+    min-height:100vh;
+  }
+  body::before{
+    content:""; position:fixed; inset:0; pointer-events:none; z-index:0; opacity:.05;
+    background-image:repeating-linear-gradient(0deg, rgba(33,28,20,.6) 0 1px, transparent 1px 4px);
+  }
+  .wrap{position:relative; z-index:1; max-width:840px; margin:0 auto; padding:18px 16px 70px}
+  h1{font-family:var(--font-display); font-weight:700; letter-spacing:3px; margin:0}
+
+  /* ---------- 顶部 ---------- */
+  .topbar{display:flex; align-items:center; justify-content:space-between; gap:14px; margin-bottom:14px; flex-wrap:wrap}
+  .round{font-family:var(--font-display); font-size:19px; font-weight:700; letter-spacing:1px}
+  .round .muted{font-family:var(--font-ui); font-size:13px; font-weight:500}
+  .timeline{display:flex; align-items:center; flex:1; min-width:240px}
+  .tl-node{display:flex; align-items:center; gap:7px}
+  .tl-dot{width:13px; height:13px; border-radius:50%; background:var(--paper-3); border:2px solid var(--paper-3); transition:.35s}
+  .tl-node.on .tl-dot{background:var(--seal); border-color:var(--seal); box-shadow:0 0 0 4px rgba(181,35,31,.16)}
+  .tl-node.done .tl-dot{background:var(--gold); border-color:var(--gold)}
+  .tl-txt{font-size:12.5px; color:var(--muted); font-weight:600; white-space:nowrap}
+  .tl-node.on .tl-txt{color:var(--ink)}
+  .tl-line{flex:1; height:2px; background:var(--paper-3); margin:0 8px; border-radius:2px}
+  .tl-line.done{background:var(--gold)}
+
+  /* ---------- 卡片 ---------- */
+  .card{background:linear-gradient(180deg, #fbf4e6, #f3e8d2); border:1px solid var(--line);
+    border-radius:var(--r); padding:15px; margin-bottom:13px; box-shadow:var(--shadow);
+    animation:fadeUp .45s cubic-bezier(.2,.75,.2,1) both}
+  .card .card{margin-bottom:0; box-shadow:none; background:rgba(255,255,255,.4)}
+  .muted{color:var(--muted); font-size:12px; font-weight:500}
+  .sb-title{font-family:var(--font-display); font-size:15px; font-weight:700; letter-spacing:1px; margin-bottom:10px}
+  .sb-title .muted{font-family:var(--font-ui); font-size:11.5px; font-weight:500; letter-spacing:0}
+
+  /* ---------- 印章 ---------- */
+  .seal{display:inline-grid; place-items:center; width:34px; height:34px; border-radius:8px;
+    color:#fff; font-family:var(--font-display); font-weight:700; font-size:17px; line-height:1;
+    box-shadow:inset 0 0 0 2px rgba(255,255,255,.35), 0 2px 6px rgba(0,0,0,.2);
+    background-image:linear-gradient(135deg, rgba(255,255,255,.18), rgba(0,0,0,.12));
+    flex:0 0 auto; user-select:none}
+  .seal.sm{width:28px; height:28px; font-size:14px; border-radius:7px}
+  .seal.lg{width:62px; height:62px; font-size:30px; border-radius:11px}
+  .seal.xl{width:92px; height:92px; font-size:46px; border-radius:15px; box-shadow:inset 0 0 0 3px rgba(255,255,255,.4), 0 8px 26px rgba(140,23,20,.4)}
+
+  /* ---------- 按钮 ---------- */
+  .btn{appearance:none; border:1px solid var(--line-2); background:#fffdf7; color:var(--ink);
+    border-radius:11px; padding:12px 16px; font-size:14.5px; font-weight:600; cursor:pointer;
+    font-family:var(--font-ui); transition:transform .12s ease, box-shadow .2s ease, background .2s ease;
+    display:inline-flex; align-items:center; justify-content:center; gap:8px; line-height:1.25; text-align:center}
+  .btn:hover{box-shadow:0 4px 12px rgba(60,40,15,.12); transform:translateY(-1px)}
+  .btn:active{transform:translateY(1px)}
+  .btn:focus-visible{outline:3px solid rgba(181,35,31,.45); outline-offset:2px}
+  .btn.primary{background:linear-gradient(180deg,var(--seal),var(--seal-deep)); color:#fff; border-color:var(--seal-deep); box-shadow:0 5px 16px rgba(140,23,20,.32)}
+  .btn.primary:hover{box-shadow:0 8px 22px rgba(140,23,20,.4)}
+  .btn.ghost{background:transparent; border-color:var(--line)}
+  .btn.outline{background:#fffdf7}
+  .btn.danger{border-color:var(--seal); color:var(--seal-deep); background:#fdf2f0}
+  .btn.ok{border-color:var(--jade); color:#1f5a39; background:#eef7f0}
+  .btn.big{font-size:16px; padding:15px 18px; letter-spacing:1px}
+  .btn.full{width:100%}
+  .btn:disabled{opacity:.4; cursor:not-allowed; transform:none; box-shadow:none}
+  .sub-tip{display:block; font-size:11.5px; font-weight:500; opacity:.72; margin-top:2px}
+
+  /* ---------- 开始页 ---------- */
+  .hero{text-align:center; padding:14px 0 18px; animation:fadeUp .5s ease both}
+  .hero-seal{width:84px; height:84px; margin:0 auto 12px; border-radius:16px; display:grid; place-items:center;
+    font-family:var(--font-display); font-size:44px; font-weight:700; color:#fff;
+    background:radial-gradient(circle at 35% 30%, #c8332c, var(--seal-deep));
+    box-shadow:inset 0 0 0 3px rgba(255,255,255,.35), 0 10px 30px rgba(140,23,20,.35);
+    transform:rotate(-4deg)}
+  .hero h1{font-size:34px}
+  .hero .sub{color:var(--ink-soft); font-size:13.5px; margin-top:6px; letter-spacing:2px}
+  .note-scroll{border-left:4px solid var(--gold)}
+  .ns-title{font-family:var(--font-display); font-size:15px; font-weight:700; letter-spacing:1px; margin-bottom:6px; color:var(--seal-deep)}
+  .ns-body{font-size:13.5px; line-height:1.75; color:var(--ink-soft)}
+  .seg-row{display:flex; gap:8px; margin:4px 0 14px; flex-wrap:wrap}
+  .seg{position:relative}
+  .seg input{position:absolute; opacity:0; inset:0; cursor:pointer}
+  .seg label{padding:11px 18px; border:1px solid var(--line-2); border-radius:11px; background:#fffdf7;
+    font-size:15px; font-weight:700; cursor:pointer; display:block; transition:.2s}
+  .seg input:checked+label{background:var(--ink); color:#fff; border-color:var(--ink); box-shadow:0 4px 12px rgba(33,28,20,.25)}
+
+  /* ---------- 交接屏（防偷看） ---------- */
+  .handoff-cover{background:linear-gradient(165deg,#2a2118,#3c2c1c); color:#f3e6cf; border-radius:18px;
+    padding:46px 18px 40px; text-align:center; box-shadow:0 14px 40px rgba(20,12,4,.4); margin-bottom:13px;
+    animation:fadeUp .4s ease both}
+  .hc-inner{display:flex; flex-direction:column; align-items:center; gap:12px}
+  .hc-muted{font-size:13px; letter-spacing:3px; color:#cdb892}
+  .hc-name{font-family:var(--font-display); font-size:26px; font-weight:700; letter-spacing:2px}
+  .hc-warn{font-size:12.5px; color:#e7b9a0; margin-top:2px}
+  .handoff-cover .btn.primary{margin-top:8px; min-width:260px}
+
+  /* ---------- 密令揭封 ---------- */
+  .secret-scroll{position:relative; overflow:hidden; background:linear-gradient(180deg,#fbf3e2,#f4e7cd);
+    border:1px solid var(--gold); border-radius:var(--r); padding:18px; margin-bottom:13px;
+    box-shadow:var(--shadow)}
+  .secret-scroll.reveal .secret-body{opacity:0; animation:fadeUp .55s cubic-bezier(.2,.8,.2,1) both .32s}
+  .secret-scroll.reveal .wax{position:absolute; inset:0; z-index:3; display:grid; place-items:center;
+    font-family:var(--font-display); font-size:46px; font-weight:700; color:#fff; letter-spacing:0;
+    background:radial-gradient(circle at 40% 35%, #cf3a30, var(--seal-deep));
+    box-shadow:inset 0 0 0 4px rgba(255,255,255,.25);
+    animation:waxBreak .62s cubic-bezier(.25,.85,.25,1) both}
+  .secret-lbl{font-size:12px; letter-spacing:2px; color:var(--seal-deep); font-weight:700}
+  .secret-title{font-family:var(--font-display); font-size:27px; font-weight:700; margin:5px 0 7px; color:var(--ink)}
+  .secret-desc{font-size:14px; line-height:1.75; color:var(--ink-soft)}
+  .secret-stat{margin-top:11px; padding-top:10px; border-top:1px dashed var(--line-2);
+    font-size:13px; color:var(--ink-soft); font-weight:600; letter-spacing:.5px}
+
+  .phase-tag{font-family:var(--font-display); font-size:15px; font-weight:700; letter-spacing:1px; margin-bottom:10px}
+  .stat-row{display:flex; align-items:center; gap:8px; flex-wrap:wrap}
+  .chip{font-size:12.5px; font-weight:600; color:var(--ink-soft); background:rgba(255,255,255,.55);
+    border:1px solid var(--line); border-radius:99px; padding:4px 11px}
+
+  /* ---------- 会谈动作分组 ---------- */
+  .actions .act-label{font-size:12.5px; color:var(--muted); margin-bottom:10px; line-height:1.6}
+  .act-group{margin-bottom:13px}
+  .ag-title{font-family:var(--font-display); font-size:14px; font-weight:700; letter-spacing:1px;
+    margin-bottom:7px; display:flex; align-items:center; gap:6px}
+  .ag-title::before{content:""; width:4px; height:15px; border-radius:2px; background:var(--gold)}
+  .ag-title.danger{color:var(--seal-deep)} .ag-title.danger::before{background:var(--seal)}
+  .ag-title.ok{color:#1f5a39} .ag-title.ok::before{background:var(--jade)}
+  .act-group .btn{margin-bottom:7px}
+  .act-group .btn:last-child{margin-bottom:0}
+
+  /* ---------- 情报板 ---------- */
+  .scorestrip{display:grid; grid-template-columns:repeat(auto-fill,minmax(150px,1fr)); gap:10px}
+  .faction-card{background:rgba(255,255,255,.5); border:1px solid var(--line); border-radius:11px; padding:10px;
+    display:flex; flex-direction:column; gap:6px; transition:.2s}
+  .faction-card.dead{opacity:.42; filter:grayscale(.6)}
+  .fc-name{font-size:12.5px; font-weight:700}
+  .fc-stats{display:flex; flex-wrap:wrap; gap:5px}
+  .fc-stats span{font-size:11px; font-weight:600; color:var(--ink-soft); background:#fffdf7;
+    border:1px solid var(--line); border-radius:6px; padding:2px 6px}
+  .fc-ally{font-size:11px; color:var(--jade); font-weight:600; min-height:14px}
+
+  .log{font-size:12.5px; line-height:1.7; max-height:200px; overflow:auto; background:rgba(255,255,255,.4);
+    border:1px solid var(--line); border-radius:10px; padding:9px 11px}
+  .log div{padding:2px 0; border-bottom:1px dashed rgba(33,28,20,.08)}
+
+  .notice{border-left:4px solid var(--jade); font-size:13.5px; line-height:1.7; color:var(--ink-soft)}
+
+  /* ---------- 终局 ---------- */
+  .overlay{text-align:center; padding:24px 16px 20px; background:linear-gradient(165deg,#2a2118,#3c2c1c);
+    color:#f3e6cf; border-radius:18px; margin-bottom:13px; animation:fadeUp .5s ease both}
+  .win-seal{margin:0 auto 10px; transform:rotate(-3deg); animation:sealPop .6s cubic-bezier(.2,.85,.25,1) both .15s}
+  .win-title{font-family:var(--font-display); font-size:28px; font-weight:700; letter-spacing:2px}
+  .win-sub{font-size:13px; color:#d8c4a4; margin-top:6px}
+  .reveal-grid{display:grid; grid-template-columns:repeat(auto-fill,minmax(180px,1fr)); gap:10px}
+  .reveal-card{background:rgba(255,255,255,.5); border:1px solid var(--line); border-radius:11px; padding:11px;
+    display:flex; flex-direction:column; gap:5px}
+  .reveal-card.win{outline:2px solid var(--gold); background:#fff7e6; box-shadow:0 6px 18px rgba(169,130,44,.25)}
+  .reveal-card b{font-size:13px}
+  .rc-title{font-family:var(--font-display); font-size:16px; font-weight:700; color:var(--seal-deep)}
+  .rc-desc{font-size:11.5px; color:var(--ink-soft); line-height:1.55}
+
+  .row{display:flex; gap:9px; flex-wrap:wrap; align-items:center}
+  .center{text-align:center}
+
+  /* ---------- toast ---------- */
+  .toast{position:fixed; left:50%; bottom:26px; transform:translateX(-50%) translateY(20px);
+    background:var(--ink); color:#fbeedd; font-size:13.5px; font-weight:600; padding:11px 18px;
+    border-radius:12px; box-shadow:0 8px 24px rgba(0,0,0,.3); opacity:0; pointer-events:none;
+    transition:opacity .25s ease, transform .25s ease; z-index:50; max-width:90vw; text-align:center}
+  .toast.show{opacity:1; transform:translateX(-50%) translateY(0)}
+
+  @keyframes fadeUp{from{opacity:0; transform:translateY(10px)} to{opacity:1; transform:translateY(0)}}
+  @keyframes waxBreak{0%{transform:scale(1) rotate(0); opacity:1} 55%{transform:scale(1.22) rotate(-7deg); opacity:1} 100%{transform:scale(1.45) rotate(9deg); opacity:0}}
+  @keyframes sealPop{0%{transform:rotate(-3deg) scale(.4); opacity:0} 60%{transform:rotate(-3deg) scale(1.12)} 100%{transform:rotate(-3deg) scale(1); opacity:1}}
+
+  @media (prefers-reduced-motion: reduce){
+    *{animation:none !important; transition:none !important}
+    .secret-body{opacity:1 !important} .wax{display:none !important} .card{animation:none}
+  }
+  @media (max-width:480px){
+    .hero h1{font-size:28px} .seal.xl{width:78px; height:78px; font-size:38px}
+    .timeline .tl-txt{font-size:11px}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div id="app"></div>
+</div>
+
+<script>
+/* =========================================================================
+ * 本文件是《规则书_会谈与暗线》的可交互实现（单一真相源的同款逻辑）。
+ * CONFIG 必须与 social_engine.js 同步；机制与 v0.1 规则书一致。
+ * 本版仅重做视觉层 + 交互层，游戏逻辑不变。
+ * ========================================================================= */
+const CONFIG = {
+  VP_WIN: 75, R_START: 60, R_BETRAY_COST: 25, R_RECOVER: 2, R_KEEP_DEAL: 5,
+  R_TRAITOR_THRESHOLD: 20, ROUNDS_MAX: 20, START_COINS: 12, COINS_PER_CITY: 3,
+  CITY_VP_CAPITAL: 10, CITY_VP_HOME: 1, CAP_PROGRESS_NEEDED: 2, ALLY_NEEDED: 2,
+  VP_DARK4: 60, BETRAY_NEEDED: 5, BETRAY_GAIN_COINS: 8, ALLY_ACCEPT_REP: 40,
+};
+const DARK_TYPES = ['挟天子','灭此朝食','守望同盟','乱中取胜','笑里藏刀'];
+const FACTION_COLORS = ['#b5231f','#2c5f8a','#2f7d4f','#a9822c','#6a4c93','#c1440e','#4a4a4a'];
+const FACTION_NAMES = ['一','二','三','四','五','六','七'];
+
+let S = null;            // 全局对局状态
+let ui = { phase:'setup', turnIdx:0, setupN:6, curId:null };
+let logLines = [];
+
+/* ---------- 工具 ---------- */
+function alive(S){ return S.players.filter(p=>p.alive); }
+function P(id){ return S.players[id]; }
+function colorOf(id){ return FACTION_COLORS[id]||'#888'; }
+function nameOf(id){ return S.players[id].name; }
+function sealHTML(id, extra=''){ return `<span class="seal ${extra}" style="background:${colorOf(id)}">${FACTION_NAMES[id]}</span>`; }
+function darkDesc(p){
+  switch(p.darkType){
+    case '挟天子': return {t:'挟天子', d:`控制中央都城（洛阳）累计 ≥ ${CONFIG.CAP_PROGRESS_NEEDED} 回合。当前进度 ${p.darkProgress}。`};
+    case '灭此朝食': return {t:'灭此朝食', d:`使【势力「${nameOf(p.darkTarget)}」】失去全部城池（灭国）。`};
+    case '守望同盟': return {t:'守望同盟', d:`与 ≥ ${CONFIG.ALLY_NEEDED} 名其他势力同时处于同盟状态「到终局」。当前同盟 ${p.allies.size}。`};
+    case '乱中取胜': return {t:'乱中取胜', d:`自己明线分达到 ${CONFIG.VP_DARK4}（看似冲分实为暗线）。当前 ${p.vp}。`};
+    case '笑里藏刀': return {t:'笑里藏刀', d:`成功背约 ≥ ${CONFIG.BETRAY_NEEDED} 次且终局存活。当前背约 ${p.betrayedCount} 次。`};
+  }
+  return {t:'?',d:''};
+}
+function log(msg){ logLines.push(`R${S.round} ${msg}`); }
+
+/* ---------- 建局 ---------- */
+function createGame(n){
+  const players=[];
+  for(let i=0;i<n;i++){
+    const dark = DARK_TYPES[Math.floor(Math.random()*DARK_TYPES.length)];
+    const p={id:i,name:FACTION_NAMES[i],color:colorOf(i),alive:true,vp:0,coins:CONFIG.START_COINS,
+      rep:CONFIG.R_START,cities:4,hasCapital:false,allies:new Set(),betrayedBy:new Set(),
+      betrayedCount:0,darkType:dark,darkTarget:null,darkDone:false,darkProgress:0};
+    if(dark==='灭此朝食'){ let t; do{t=Math.floor(Math.random()*n);}while(t===i); p.darkTarget=t; }
+    players.push(p);
+  }
+  return {round:0,players,capitalOwner:null,over:false,winner:null,winType:null};
+}
+
+/* ---------- 核心机制（与引擎一致） ---------- */
+function capture(p, target, isCapital){
+  target.cities -= 1;
+  p.vp += isCapital ? 12 : 3;
+  if(target.cities<=0){
+    p.vp += 8; target.alive=false;
+    S.players.forEach(o=>{ if(o.allies.has(target.id)) o.allies.delete(target.id); });
+    S.players.forEach(o=>{ if(o.alive && o.darkType==='灭此朝食' && o.darkTarget===target.id) o.darkDone=true; });
+  }
+  p.cities += 1;
+  if(isCapital){ S.capitalOwner=p.id; p.hasCapital=true; p.darkProgress+=1; }
+  p.coins += CONFIG.BETRAY_GAIN_COINS;
+}
+function formAlliance(a,b){ if(!a.allies.has(b.id)){ a.allies.add(b.id); b.allies.add(a.id); } log(`同盟: 势力「${a.name}」⇄ 势力「${b.name}」`); }
+function breakAlliance(a,b){ a.allies.delete(b.id); b.allies.delete(a.id); }
+
+function phasePublic(){
+  alive(S).forEach(p=>{
+    p.coins += p.cities*CONFIG.COINS_PER_CITY;
+    p.rep = Math.min(100, p.rep+CONFIG.R_RECOVER);
+    if(p.hasCapital) p.vp += CONFIG.CITY_VP_CAPITAL; else p.vp += CONFIG.CITY_VP_HOME;
+  });
+  log('公共相位：各势力征收（城×'+CONFIG.COINS_PER_CITY+'币，持都+'+CONFIG.CITY_VP_CAPITAL+'分/本城+'+CONFIG.CITY_VP_HOME+'分）');
+}
+
+function checkDark(){
+  alive(S).forEach(p=>{
+    if(p.darkDone) return;
+    if(p.darkType==='挟天子' && p.darkProgress>=CONFIG.CAP_PROGRESS_NEEDED) p.darkDone=true;
+    if(p.darkType==='乱中取胜' && p.vp>=CONFIG.VP_DARK4) p.darkDone=true;
+    if(p.darkType==='笑里藏刀' && p.betrayedCount>=CONFIG.BETRAY_NEEDED) p.darkDone=true;
+  });
+}
+function checkWin(){
+  const dw = alive(S).find(p=>p.darkDone);
+  if(dw){ S.over=true; S.winner=dw.id; S.winType='dark'; return; }
+  const vw = alive(S).find(p=>p.vp>=CONFIG.VP_WIN);
+  if(vw){ S.over=true; S.winner=vw.id; S.winType='public'; return; }
+  if(alive(S).length===1){ S.over=true; S.winner=alive(S)[0].id; S.winType='survival'; }
+}
+function resolveTimeout(){
+  const keeper = alive(S).find(p=>p.allies.size>=CONFIG.ALLY_NEEDED);
+  if(keeper){ S.over=true; S.winner=keeper.id; S.winType='dark'; keeper.darkDone=true; log(`终局裁决：守望同盟达成 → 势力「${keeper.name}」`); return; }
+  const ranked = alive(S).slice().sort((a,b)=>(b.darkProgress-a.darkProgress)||(b.vp-a.vp));
+  const w=ranked[0]; S.over=true; S.winner=w.id; S.winType=w.darkProgress>=CONFIG.CAP_PROGRESS_NEEDED?'dark':'timeout';
+  log(`终局裁决：按暗线进度/明线最高 → 势力「${w.name}」`);
+}
+
+/* ---------- 军事相位（真人可控） ---------- */
+function militaryTargets(p){
+  return alive(S).filter(e=> e.id!==p.id && !p.allies.has(e.id));
+}
+function doAttack(att, tgtId){
+  const t = P(tgtId); const isCap = S.capitalOwner===t.id;
+  const winP = att.coins/(att.coins+t.coins+1);
+  const ok = Math.random()<winP;
+  if(ok){ capture(att,t,isCap); log(`军事: 势力「${att.name}」袭击 势力「${t.name}」${isCap?'（夺都城！）':''} 成功（胜率${Math.round(winP*100)}%）`); }
+  else log(`军事: 势力「${att.name}」袭击 势力「${t.name}」失败（胜率${Math.round(winP*100)}%）`);
+  return ok;
+}
+
+/* ---------- 会谈相位（灵魂） ---------- */
+function betray(p, allyId){
+  const a=P(allyId); const isCap=S.capitalOwner===a.id;
+  capture(p,a,isCap);
+  p.rep=Math.max(0,p.rep-CONFIG.R_BETRAY_COST);
+  p.betrayedCount+=1; a.betrayedBy.add(p.id); breakAlliance(p,a);
+  log(`背约！势力「${p.name}」背刺 势力「${a.name}」${isCap?'（夺都城）':''} 信誉-${CONFIG.R_BETRAY_COST}`);
+}
+function canPropose(p, other){
+  return other.id!==p.id && !p.allies.has(other.id) && !p.betrayedBy.has(other.id) &&
+         !other.betrayedBy.has(p.id) && p.rep>=CONFIG.R_TRAITOR_THRESHOLD && other.rep>=CONFIG.R_TRAITOR_THRESHOLD;
+}
+
+/* ===================================================================== */
+/*  UI 渲染                                                              */
+/* ===================================================================== */
+const $app = document.getElementById('app');
+function render(){ (ui.phase==='setup')?renderSetup():(ui.phase==='over')?renderOver():renderGame(); }
+
+function phaseBar(){
+  const order=['public','military','negotiation'];
+  const labels={public:'① 公共',military:'② 军事',negotiation:'③ 会谈'};
+  const idx=order.indexOf(ui.phase);
+  return `<div class="timeline">`+order.map((ph,i)=>`<div class="tl-node ${i===idx?'on':''} ${i<idx?'done':''}"><span class="tl-dot"></span><span class="tl-txt">${labels[ph]}</span></div>${i<order.length-1?`<span class="tl-line ${i<idx?'done':''}"></span>`:''}`).join('')+`</div>`;
+}
+function scoreboard(){
+  const cards = S.players.map(p=>{
+    const dead = p.alive?'':' dead';
+    const cap = S.capitalOwner===p.id?' 👑':'';
+    const ally = [...p.allies].map(id=>FACTION_NAMES[id]).join(' · ');
+    return `<div class="faction-card${dead}">
+      ${sealHTML(p.id,'sm')}
+      <div class="fc-name">势力「${p.name}」${cap}</div>
+      <div class="fc-stats"><span>明 ${p.vp}</span><span>币 ${p.coins}</span><span>信 ${p.rep}</span><span>城 ${p.cities}</span></div>
+      <div class="fc-ally">${ally?('盟 '+ally):'—'}</div>
+    </div>`;
+  }).join('');
+  return `<div class="card"><div class="sb-title">公开情报板<span class="muted">（密令仅本人可见）</span></div>
+    <div class="scorestrip">${cards}</div></div>`;
+}
+function logBox(){
+  return `<div class="card"><div class="sb-title">对局日志<span class="muted">（全场可见）</span></div>
+    <div class="log">${logLines.slice(-40).map(l=>`<div>${l}</div>`).join('')}</div></div>`;
+}
+
+function renderSetup(){
+  $app.innerHTML = `<div class="hero">
+      <div class="hero-seal">暗</div>
+      <h1>三国 · 暗流</h1>
+      <div class="sub">六雄逐鹿 · 密令暗藏 · 会谈背约</div>
+    </div>
+    <div class="card note-scroll">
+      <div class="ns-title">试玩目标</div>
+      <div class="ns-body">验证「社交背叛优先」的核心乐趣：会谈相位的<b>提议 / 接受 / 背约 / 赠予</b>是否制造真实张力；密令是否让明线积分变成烟雾弹。每回合传设备给当前势力，私密查看自己的密令。</div>
+    </div>
+    <div class="card">
+      <div class="sb-title">参战势力数</div>
+      <div class="seg-row" id="sw">${[4,5,6,7].map(n=>`<div class="seg"><input type="radio" name="n" id="n${n}" value="${n}" ${n===ui.setupN?'checked':''}><label for="n${n}">${n} 方</label></div>`).join('')}</div>
+      <button class="btn primary big full" onclick="startGame()">开始游戏 · 随机分配密令</button>
+      <div class="muted" style="margin-top:10px">垂直切片：军事简化为「袭击 / 不行动」，地图与部曲系统尚未接入。</div>
+    </div>`;
+}
+function startGame(){
+  const sel = document.querySelector('input[name="n"]:checked');
+  ui.setupN = sel?+sel.value:6;
+  S = createGame(ui.setupN);
+  logLines = [];
+  S.round = 1;
+  phasePublic();
+  ui.phase='public'; ui.turnIdx=0; ui.pending=[]; ui.curId=null;
+  render();
+}
+
+function renderGame(){
+  let html = `<div class="topbar"><div class="round">第 ${S.round} <span class="muted">/ ${CONFIG.ROUNDS_MAX}</span> 回合</div>${phaseBar()}</div>`;
+  if(ui.phase==='public'){
+    html += `<div class="card notice">公共相位已自动结算：各势力征收资源与明线分（见下方日志）。准备就绪后进入军事相位。</div>`;
+    html += `<button class="btn primary big full" onclick="toMilitary()">进入军事相位 →</button>`;
+    html += scoreboard()+logBox();
+  } else if(ui.phase==='military' || ui.phase==='negotiation'){
+    const pl = alive(S)[ui.turnIdx];
+    if(!pl){ advanceTurn(); return; }
+    ui.curId = pl.id;
+    html += handoff(pl);
+  }
+  $app.innerHTML = html;
+}
+
+function handoff(pl){
+  return `<div class="handoff-cover"><div class="hc-inner">
+    <div class="hc-muted">请把设备交给</div>
+    <div class="hc-seal">${sealHTML(pl.id,'lg')}</div>
+    <div class="hc-name">势力「${pl.name}」</div>
+    <div class="hc-warn">⚠ 其他人请勿偷看屏幕</div>
+    <button class="btn primary big" onclick="enterTurn(${pl.id})">我是势力「${pl.name}」，进入 →</button>
+  </div></div>`+scoreboard();
+}
+
+function enterTurn(id, animate=true){
+  ui.curId = id;
+  const p = P(id);
+  const dd = darkDesc(p);
+  const wax = animate ? `<div class="wax">密</div>` : '';
+  let html = `<div class="secret-scroll ${animate?'reveal':''}">${wax}
+    <div class="secret-body">
+      <div class="secret-lbl">你的隐藏密令 · 仅你可见</div>
+      <div class="secret-title">${dd.t}</div>
+      <div class="secret-desc">${dd.d}</div>
+      <div class="secret-stat">明线 ${p.vp} · 币 ${p.coins} · 信誉 ${p.rep} · 城 ${p.cities}${p.hasCapital?' · 持都城👑':''}</div>
+    </div></div>`;
+  html += `<div class="card"><div class="phase-tag">${ui.phase==='military'?'② 军事相位':'③ 会谈相位'} · 势力「${p.name}」</div>`;
+  html += `<div class="stat-row">${sealHTML(p.id,'sm')}
+    <span class="chip">明线 ${p.vp}</span><span class="chip">币 ${p.coins}</span>
+    <span class="chip">信誉 ${p.rep}</span><span class="chip">城 ${p.cities}</span></div></div>`;
+
+  if(ui.phase==='military'){
+    const tgts = militaryTargets(p);
+    html += `<div class="card actions"><div class="act-label">军事行动：袭击一名非同盟势力，或选择不出兵。袭击以双方财力对比决定胜负，获胜则夺取其资源与城池。</div>`;
+    if(tgts.length){
+      tgts.forEach(t=>{
+        const wp = Math.round(p.coins/(p.coins+t.coins+1)*100);
+        html += `<button class="btn danger full" onclick="actAttack(${p.id},${t.id})">⚔ 袭击 势力「${t.name}」<span class="sub-tip">城${t.cities} · 币${t.coins} · 胜率≈${wp}%</span></button>`;
+      });
+    } else html += `<div class="muted">无可选目标（仅余同盟）。</div>`;
+    html += `<button class="btn ghost full" onclick="actPassMilitary(${p.id})">不出兵，跳过</button></div>`;
+  } else {
+    html += renderNegotiation(p);
+  }
+  html += scoreboard()+logBox();
+  $app.innerHTML = html;
+}
+
+function renderNegotiation(p){
+  let html = `<div class="card actions"><div class="act-label">③ 会谈相位 —— 自由商议后，用下方系统记录你的决策。每项决策即时生效。</div>`;
+  const allies=[...p.allies].map(id=>P(id)).filter(a=>a.alive);
+  if(allies.length){
+    html += `<div class="act-group"><div class="ag-title danger">背盟弃义</div>`;
+    allies.forEach(a=>{
+      const isCap=S.capitalOwner===a.id;
+      html += `<button class="btn danger full" onclick="actBetray(${p.id},${a.id})">🗡 背约 势力「${a.name}」${isCap?'（夺其都城！）':''}<span class="sub-tip">信誉-${CONFIG.R_BETRAY_COST} · 夺其资源与城</span></button>`;
+    });
+    html += `</div>`;
+  }
+  const pend = (ui.pending||[]).filter(x=>x.to===p.id);
+  if(pend.length){
+    html += `<div class="act-group"><div class="ag-title ok">待决同盟</div>`;
+    pend.forEach(x=>{
+      html += `<button class="btn ok full" onclick="actAccept(${p.id},${x.from})">🤝 接受 势力「${nameOf(x.from)}」的同盟提议</button>`;
+      html += `<button class="btn ghost full" onclick="actReject(${p.id},${x.from})">✕ 拒绝 势力「${nameOf(x.from)}」</button>`;
+    });
+    html += `</div>`;
+  }
+  const props = alive(S).filter(o=>canPropose(p,o));
+  if(props.length){
+    html += `<div class="act-group"><div class="ag-title">缔结盟约<span class="muted" style="font-weight:500;font-size:11.5px">（双方信誉≥${CONFIG.ALLY_ACCEPT_REP}）</span></div>`;
+    props.forEach(o=>{
+      html += `<button class="btn outline full" onclick="actPropose(${p.id},${o.id})">➕ 向 势力「${o.name}」提议同盟<span class="sub-tip">其信誉 ${o.rep}</span></button>`;
+    });
+    html += `</div>`;
+  }
+  const others = alive(S).filter(o=>o.id!==p.id);
+  if(others.length){
+    html += `<div class="act-group"><div class="ag-title">资源置换</div>`;
+    others.forEach(o=>{
+      html += `<button class="btn ghost full" onclick="actGift(${p.id},${o.id})">💰 赠 势力「${o.name}」2 币<span class="sub-tip">你有 ${p.coins}</span></button>`;
+    });
+    html += `</div>`;
+  }
+  html += `<button class="btn primary big full" onclick="actEndNego(${p.id})">结束我的会谈，传给下一位 →</button>`;
+  html += `</div>`;
+  return html;
+}
+
+/* ---------- 会谈动作 ---------- */
+function actAttack(attId,tgtId){ doAttack(P(attId),tgtId); advanceTurn(); }
+function actPassMilitary(id){ log(`势力「${nameOf(id)}」不出兵`); advanceTurn(); }
+function actBetray(id,aid){ betray(P(id),aid); flashAndBack(id,'背约已记录'); }
+function actPropose(id,oid){
+  (ui.pending=ui.pending||[]).push({from:id,to:oid});
+  log(`势力「${nameOf(id)}」向 势力「${nameOf(oid)}」提议同盟`);
+  flashAndBack(id,'已发出同盟提议，待对方在会谈中接受');
+}
+function actAccept(id,fromId){ formAlliance(P(id),P(fromId)); ui.pending=(ui.pending||[]).filter(x=>!(x.from===fromId&&x.to===id)); advanceTurn(); }
+function actReject(id,fromId){ ui.pending=(ui.pending||[]).filter(x=>!(x.from===fromId&&x.to===id)); log(`势力「${nameOf(id)}」拒绝 势力「${nameOf(fromId)}」的提议`); advanceTurn(); }
+function actGift(id,oid){
+  const p=P(id); if(p.coins<2){ flashAndBack(id,'币不足，无法赠予'); return; }
+  p.coins-=2; P(oid).coins+=2; log(`势力「${nameOf(id)}」赠 势力「${nameOf(oid)}」2 币（资源置换）`); flashAndBack(id,'赠予已记录');
+}
+function actEndNego(id){ advanceTurn(); }
+
+function flashAndBack(id,msg){
+  if(ui.phase==='public') render();
+  else enterTurn(ui.curId, false);
+  if(msg) showToast(msg);
+}
+function showToast(msg){
+  let t=document.getElementById('toast');
+  if(!t){ t=document.createElement('div'); t.id='toast'; t.className='toast'; document.body.appendChild(t); }
+  t.textContent=msg; t.classList.add('show'); clearTimeout(t._tm); t._tm=setTimeout(()=>t.classList.remove('show'),1700);
+}
+
+function toMilitary(){ ui.phase='military'; ui.turnIdx=0; render(); }
+
+/* 推进军事/会谈的轮流 */
+function advanceTurn(){
+  ui.turnIdx++;
+  const list = alive(S);
+  if(ui.turnIdx >= list.length){
+    ui.turnIdx=0;
+    if(ui.phase==='military'){
+      ui.phase='negotiation';
+      alive(S).forEach(p=>[...p.allies].forEach(id=>{ if(P(id).rep<CONFIG.R_TRAITOR_THRESHOLD){ breakAlliance(p,P(id)); log(`众叛：势力「${nameOf(id)}」信誉过低，同盟自动解除`); }}));
+      render();
+    } else {
+      endRound();
+    }
+  } else render();
+}
+
+function endRound(){
+  checkDark(); checkWin();
+  alive(S).forEach(p=>{ if(p.allies.size>0) p.rep=Math.min(100,p.rep+CONFIG.R_KEEP_DEAL); });
+  if(S.over){ ui.phase='over'; render(); return; }
+  if(S.round>=CONFIG.ROUNDS_MAX){ resolveTimeout(); ui.phase='over'; render(); return; }
+  S.round++; phasePublic(); ui.phase='public'; ui.turnIdx=0; render();
+}
+
+/* ---------- 终局 ---------- */
+function renderOver(){
+  const w=P(S.winner);
+  const wt = {dark:'暗线密令达成 · 秘密胜',public:'明线积分达标 · 公开胜',survival:'群雄尽灭 · 存活胜',timeout:'回合耗尽 · 终局裁决'}[S.winType];
+  let html = `<div class="overlay">
+    <div class="win-seal">${sealHTML(w.id,'xl')}</div>
+    <div class="win-title">势力「${w.name}」胜出</div>
+    <div class="win-sub">${wt} · 第 ${S.round} 回合 · 密令类型：${w.darkType}</div>
+  </div>`;
+  html += `<div class="card"><div class="sb-title">终局揭晓<span class="muted">（所有人隐藏密令）</span></div><div class="reveal-grid">`;
+  html += S.players.map(p=>{
+    const dd=darkDesc(p); const win = p.id===S.winner?' win':'';
+    return `<div class="reveal-card${win}">${sealHTML(p.id,'sm')}<b>势力「${p.name}」</b>${p.alive?'':'<span class="muted">（已灭国）</span>'}
+      <div class="rc-title">${dd.t}</div><div class="rc-desc">${dd.d}</div></div>`;
+  }).join('');
+  html += `</div></div>`;
+  html += `<div class="card"><div class="row">
+    <button class="btn primary" onclick="location.reload()">再来一局</button>
+    <button class="btn" onclick="exportJSON()">⬇ 导出对局 JSON（数据沉淀）</button></div>
+    <div class="muted" style="margin-top:8px">导出后把 JSON 发给我，我并入平衡数据做迭代分析。</div></div>`;
+  html += logBox();
+  $app.innerHTML = html;
+}
+function exportJSON(){
+  const data={ seed:'hotseat-'+Date.now(), round:S.round, winner:S.winner, winType:S.winType,
+    players:S.players.map(p=>({id:p.id,name:p.name,alive:p.alive,vp:p.vp,coins:p.coins,rep:p.rep,
+      cities:p.cities,darkType:p.darkType,darkTarget:p.darkTarget,betrayedCount:p.betrayedCount,
+      allies:[...p.allies]})), log:logLines };
+  const blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'});
+  const a=document.createElement('a'); a.href=URL.createObjectURL(blob);
+  a.download=`sanguo_anliu_R${S.round}_${Date.now()}.json`; a.click();
+}
+
+/* 启动 */
+render();
+
+/* ---------- QA 截图钩子（仅 ?qa=nego 触发，纯视觉验证用） ---------- */
+if(location.search.indexOf('qa=nego')>=0){
+  setTimeout(()=>{
+    S=createGame(6); logLines=[]; S.round=3; phasePublic();
+    formAlliance(P(0),P(1)); formAlliance(P(0),P(2));
+    ui.pending=[{from:3,to:0}];
+    P(0).coins=14; P(0).vp=42; P(0).rep=55;
+    ui.phase='negotiation'; ui.turnIdx=0;
+    enterTurn(0, true);
+  },300);
+}
+
+/* ---------- 自动演示 / 自检（仅 ?auto=1 触发，不影响真人试玩） ---------- */
+if(location.search.indexOf('auto=1')>=0){ setTimeout(autoPlay, 400); }
+function autoPlay(){
+  try{
+    if(ui.phase==='setup'){ startGame(); }
+    const tick = ()=>{
+      if(S.over || ui.phase==='over'){
+        console.log('AUTODONE round='+S.round+' winner='+S.winner+' type='+S.winType);
+        document.body.setAttribute('data-done','1');
+        return;
+      }
+      if(ui.phase==='public'){ toMilitary(); return setTimeout(tick, 30); }
+      const list = alive(S);
+      const pl = list[Math.min(ui.turnIdx, list.length-1)];
+      if(!pl){ advanceTurn(); return setTimeout(tick, 30); }
+      if(ui.phase==='military'){
+        const tg = militaryTargets(pl);
+        if(tg.length && Math.random()<0.5) actAttack(pl.id, tg[Math.floor(Math.random()*tg.length)].id);
+        else actPassMilitary(pl.id);
+      } else if(ui.phase==='negotiation'){
+        const allies=[...pl.allies].map(id=>P(id)).filter(a=>a.alive);
+        if(allies.length && Math.random()<0.3){ actBetray(pl.id, allies[0].id); }
+        else {
+          const props = alive(S).filter(o=>canPropose(pl,o));
+          if(props.length && Math.random()<0.6) actPropose(pl.id, props[0].id);
+          else actEndNego(pl.id);
+        }
+      }
+      setTimeout(tick, 30);
+    };
+    setTimeout(tick, 30);
+  }catch(e){
+    console.log('AUTOPLAY_ERROR: '+e.message+' | '+e.stack);
+    document.body.setAttribute('data-err', e.message);
+  }
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,20 @@
+{
+  "games": 300,
+  "darkTypeWinRate": {
+    "挟天子": 11.7,
+    "灭此朝食": 32.7,
+    "守望同盟": 11,
+    "乱中取胜": 18,
+    "笑里藏刀": 26.7
+  },
+  "winTypeDist": {
+    "dark": 154,
+    "public": 5,
+    "survival": 0,
+    "timeout": 141
+  },
+  "avgBetrayPerGame": 9.77,
+  "avgRounds": 17.1,
+  "avgRepEnd": 47.2,
+  "avgAliveEnd": 4.35
+}
